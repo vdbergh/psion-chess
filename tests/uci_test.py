@@ -752,24 +752,45 @@ class UciTest(unittest.TestCase):
         self.assertTrue(Board(moves).plausible(line.split()[1]), line)
 
     def check_fail_lows(self, infos):
-        """The lines of root fail lows during the search, before the last
-        line: the move of the line before alone, from a later iteration,
-        at most the window's lower end (20 units below the score of that
-        line). They are checked and removed; seldepth and nodes removed."""
+        """The lines of root fail lows and fail highs during the search,
+        before the last line (or the last line too, when the end of the
+        search repeats it): the move alone, from the iteration of the line
+        before or a later one. A fail low gives the move of the line before
+        with at most the window's lower end (20 units below the score of
+        that line, from an earlier iteration); a fail high the move that
+        reached the window's upper end (at most 40 units above that score),
+        at least that. They are checked and removed; seldepth and nodes
+        removed."""
+        def bound(info):
+            return 'upperbound' in info or 'lowerbound' in info
+        last = infos[-1:]
+        if (len(infos) >= 2 and bound(infos[-1]) and
+                infos[-1][:3] + infos[-1][5:] == infos[-2][:3] + infos[-2][5:]):
+            infos.pop()  # the end of the search shows it again
+            last = []
         lines = []
-        for info in infos[:-1]:
-            if 'upperbound' not in info:
+        for info in infos[:len(infos) - len(last)]:
+            if not bound(info):
                 lines.append(info)
                 continue
             self.assertTrue(lines, infos)
-            last = lines[-1]
-            self.assertIn(int(info[2]) - int(last[2]), (1, 2), (last, info))
+            line = lines[-1]
             self.assertEqual(info[6], 'cp', info)
-            self.assertIn(int(last[7]) - int(info[7]), (83, 84), (last, info))
-            self.assertEqual(info[8:10], ['upperbound', 'pv'], info)
+            self.assertEqual(info[9], 'pv', info)
             self.assertEqual(len(info), 11, info)
-            self.assertEqual(info[10], last[9], (last, info))
-        infos[:] = lines + infos[-1:]
+            if info[8] == 'upperbound':
+                self.assertIn(int(info[2]) - int(line[2]), (1, 2),
+                              (line, info))
+                self.assertIn(int(line[7]) - int(info[7]), (83, 84),
+                              (line, info))
+                self.assertEqual(info[10], line[9], (line, info))
+            else:
+                self.assertEqual(info[8], 'lowerbound', info)
+                self.assertIn(int(info[2]) - int(line[2]), (0, 1, 2),
+                              (line, info))
+                self.assertIn(int(info[7]) - int(line[7]), range(1, 168),
+                              (line, info))
+        infos[:] = lines + last
 
     def check_upperbound(self, infos):
         """The last info line, stopped below the window: the move alone,
@@ -801,8 +822,30 @@ class UciTest(unittest.TestCase):
         # The fail low is reported when it comes, and again at the end.
         self.assertEqual(sum('upperbound' in i for i in infos), 2, before)
         self.check_fail_lows(infos)
-        self.check_upperbound(infos)
+        self.assertNotIn('upperbound', str(infos), before)
         self.assertEqual(line.split()[1], infos[-1][9], line)
+
+    def test_info_lowerbound(self):
+        """A root fail high gets an info line at once: the move that
+        reached the window's upper end, with that as a lower bound. Here
+        (WAC.001) Nf6-e8 fails high at depth 4 after about 3,400 nodes and
+        its search again shows its line after about 6,000; stopped in
+        between, Psion plays it."""
+        e = self.engine
+        e.send('position fen 2rr3k/pp3pp1/1nnqbN1p/3pN3/2pP4/2P3Q1/PPB4P/'
+               'R4RK1 w - - 0 1')
+        e.ready()
+        e.send('go nodes 4500')
+        line, before = e.expect('bestmove', 30)
+        self.assertEqual(line.split(), ['bestmove', 'f6e8'], before)
+        infos = [l.split() for l in before if l.startswith('info depth')]
+        for i, info in enumerate(infos):
+            infos[i] = info[:3] + info[5:7] + info[11:]  # no seldepth, nodes
+        self.assertEqual(sum('lowerbound' in i for i in infos), 2, before)
+        self.assertEqual(infos[-1][2], '4', before)
+        self.assertEqual(infos[-1][8:], ['lowerbound', 'pv', 'f6e8'], before)
+        self.check_fail_lows(infos)
+        self.assertNotIn('lowerbound', str(infos), before)
 
     def test_info_book_move(self):
         """A book move gets an info line too: depth 1, 1 node, the move."""

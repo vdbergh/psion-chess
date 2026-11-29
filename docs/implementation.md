@@ -214,7 +214,16 @@ about 0.6%. Nearly all the time goes to emulating the CPU.
   search again shows a line), e.g. `info depth 6 seldepth 9 time 31
   score cp -1913 upperbound pv b7c6`. Such a fail low can take a long
   time to resolve: in one bot game the search again took 16 s to show
-  its first line. Should the search end (by MOVE-NOW, or at Psion's own
+  its first line. When a root move fails high (it reached the window's
+  upper end, a write of 0 to `704C`, which holds minus that end, with
+  the ply counter still at the root), Psion shows nothing until its
+  search again shows its line, but would now play it: an `info` line
+  gives that move alone (the root move searched last) with the
+  window's upper end, 20 units above the score of the iteration before,
+  as a lower bound, e.g. `info depth 4 seldepth 9 time 57 score cp -54
+  lowerbound pv f6e8` (WAC.001, after a line at -158 inside the window
+  around -138). Should the search end before its line comes, the end
+  of the search repeats that line, and Psion plays that move. Should the search end (by MOVE-NOW, or at Psion's own
   hard limit) while the move played is below the window of the
   iteration under way (its search in that iteration came back with no
   line, or the root failed low and the search again has shown nothing
@@ -512,7 +521,13 @@ in `nodes.cpp`:
 - a fail low: a write of 0 to `713A`, open until the next PV copy
   (`Nodes_FailLowOpen()`; `Nodes_FailLowSeen()` for the rest of the
   iteration). In the probe matches `713A` was set to 0 only by fail
-  lows, from iteration `05` on;
+  lows, from iteration `05` on. After a line it is queued with the
+  lines (`Nodes_TakePv()`), with the window's lower end;
+- a fail high: a write of 0 to `704C` after a nonzero one in the same
+  iteration (minus the window's upper end, written at the start of each
+  iteration), queued with the lines after a line, with that end and
+  the root move searched last; open until the next PV copy (a move
+  below the window then no longer counts for `Nodes_BelowWindow()`);
 - the root moves searched in the current iteration: the ply counter
   `7076` going from ply 1 (the root) to ply 2 makes a root move, which
   `5A6E` then holds; each is counted once per iteration

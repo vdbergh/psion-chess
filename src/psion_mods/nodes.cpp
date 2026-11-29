@@ -39,6 +39,7 @@ namespace psion {
     static const unsigned int ITERATION_OFFSET = 0x5A67;
     static const unsigned int PLY_OFFSET = 0x7076; // ply * 2
     static const unsigned int ALPHA_OFFSET = 0x713A; // root alpha
+    static const unsigned int BETA_OFFSET = 0x704C;  // minus root beta
     static const unsigned int MOVE_OFFSET = 0x5A6E;  // move made last
     static const unsigned int TARGET_OFFSET = 0x5A78; // Psion's seconds
     static const unsigned int LIMIT_OFFSET = 0x5A7A;  // ... both words
@@ -50,6 +51,7 @@ namespace psion {
     static unsigned int pv_base = 0, pv_last = 0;    // linear
     static unsigned int iteration_addr = 0, ply_addr = 0; // linear
     static unsigned int alpha_addr = 0, move_addr = 0;    // linear
+    static unsigned int beta_addr = 0;                    // linear
     static unsigned int target_addr = 0, limit_addr = 0;  // linear
     // The target and the hard limit to write instead of Psion's own at
     // the next start of a search, until each has been written.
@@ -82,6 +84,15 @@ namespace psion {
     // and the iteration that set it; 0 for -infinity is not kept.
     static unsigned short window_alpha = 0;
     static unsigned char window_iteration = 0;
+    // The root beta of the window (v + 20 units, with the bias: DS:704C
+    // holds minus it) and the iteration that set it; 0 for +infinity is
+    // not kept. Whether a root move has failed high and the search again
+    // has not shown a line since.
+    static unsigned short window_beta = 0;
+    static unsigned char beta_iteration = 0;
+    static bool fail_high_open = false;
+    // The root move searched last.
+    static unsigned short root_move = 0;
 
     static bool is_mate(int value) {
         return abs(value) / 24 >= 256; // as in MemoryAnalysis()
@@ -103,15 +114,17 @@ namespace psion {
         }
     }
 
-    static void queue_fail_low(unsigned short alpha) {
+    static void queue_bound(PvKind kind, unsigned short score,
+                            unsigned short move) {
         MemoryPv &pv = pv_queue[(pv_head + pv_size) % PV_QUEUE];
-        pv.score = alpha;
+        pv.score = score;
         for (int i = 0; i < 8; i++) {
             pv.moves[i] = 0;
         }
+        pv.moves[0] = move;
         pv.iteration = host_readb(MemBase + iteration_addr);
         pv.max_ply = (unsigned char)max_ply;
-        pv.fail_low = true;
+        pv.kind = kind;
         push_pv();
     }
 
@@ -123,7 +136,7 @@ namespace psion {
         }
         pv.iteration = host_readb(MemBase + iteration_addr);
         pv.max_ply = (unsigned char)max_ply;
-        pv.fail_low = false;
+        pv.kind = PV_LINE;
         int value = (int)pv.score - 0x8000;
         if (pv.iteration != line_iteration) {
             // The first line of an iteration: the previous iteration's
@@ -135,11 +148,13 @@ namespace psion {
         have_line = true;
         line_value = value;
         fail_low_open = false;
+        fail_high_open = false;
         line_seen = true;
         push_pv();
     }
 
     static void note_root_move(unsigned short move) {
+        root_move = move;
         for (int i = 0; i < root_move_count; i++) {
             if (root_moves[i] == move) {
                 return;
@@ -165,6 +180,7 @@ namespace psion {
                 drop_known = false;
                 fail_low_open = false;
                 fail_low_seen = false;
+                fail_high_open = false;
                 root_move_count = 0;
                 line_seen = false;
             }
@@ -181,7 +197,7 @@ namespace psion {
                     if (have_line && window_alpha != 0 &&
                         window_iteration ==
                             host_readb(MemBase + iteration_addr)) {
-                        queue_fail_low(window_alpha);
+                        queue_bound(PV_FAIL_LOW, window_alpha, 0);
                     }
                 }
                 fail_low_open = true;
@@ -189,6 +205,20 @@ namespace psion {
             } else {
                 window_alpha = alpha;
                 window_iteration = host_readb(MemBase + iteration_addr);
+            }
+        }
+        if (addr <= beta_addr + 1 && addr + size > beta_addr) {
+            unsigned short minus_beta = host_readw(MemBase + beta_addr);
+            unsigned char it = host_readb(MemBase + iteration_addr);
+            if (minus_beta != 0) {
+                window_beta = (unsigned short)(0x10000 - minus_beta);
+                beta_iteration = it;
+            } else if (!fail_high_open && have_line && window_beta != 0 &&
+                       beta_iteration == it && root_move != 0) {
+                // A fail high of this iteration's window, by the root move
+                // searched last (written with the ply counter still 1).
+                fail_high_open = true;
+                queue_bound(PV_FAIL_HIGH, window_beta, root_move);
             }
         }
         if (addr <= ply_addr && addr + size > ply_addr) {
@@ -256,6 +286,7 @@ namespace psion {
         ply_addr = data_segment * 16 + PLY_OFFSET;
         alpha_addr = data_segment * 16 + ALPHA_OFFSET;
         move_addr = data_segment * 16 + MOVE_OFFSET;
+        beta_addr = data_segment * 16 + BETA_OFFSET;
         target_addr = data_segment * 16 + TARGET_OFFSET;
         limit_addr = data_segment * 16 + LIMIT_OFFSET;
         MEM_SetPageHandler(target_addr / MEM_PAGESIZE, 1, &board_handler);
@@ -263,6 +294,7 @@ namespace psion {
         search_time_addr = data_segment * 16 + SEARCH_TIME_OFFSET;
         MEM_SetPageHandler(search_time_addr / MEM_PAGESIZE, 1, &board_handler);
         MEM_SetPageHandler(alpha_addr / MEM_PAGESIZE, 1, &board_handler);
+        MEM_SetPageHandler(beta_addr / MEM_PAGESIZE, 1, &board_handler);
         MEM_SetPageHandler(ply_addr / MEM_PAGESIZE, 1, &board_handler);
         MEM_SetPageHandler(iteration_addr / MEM_PAGESIZE, 1, &board_handler);
         MEM_SetPageHandler(pv_base / MEM_PAGESIZE,
@@ -300,6 +332,10 @@ namespace psion {
         line_seen = false;
         window_alpha = 0;
         window_iteration = 0;
+        window_beta = 0;
+        beta_iteration = 0;
+        fail_high_open = false;
+        root_move = 0;
     }
 
     void Nodes_SetSearchTimes(unsigned short target, unsigned short limit) {
@@ -344,7 +380,8 @@ namespace psion {
     bool Nodes_BelowWindow(unsigned short &alpha) {
         alpha = window_alpha;
         return window_alpha != 0 && window_iteration == iteration &&
-               (fail_low_open || (root_move_count >= 2 && !line_seen));
+               (fail_low_open ||
+                (root_move_count >= 2 && !line_seen && !fail_high_open));
     }
 
     bool Nodes_HaveLine() {

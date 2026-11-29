@@ -16,16 +16,22 @@ namespace psion {
     // is queued when its last word is written, with the iteration counter
     // (5A67) and the deepest ply searched since Nodes_ClearPv(), from the
     // ply counter (7076); Nodes_TakePv() returns the oldest one not yet
-    // taken. A root fail low (after a line, see Nodes_FailLowOpen()) is
-    // queued among them, with fail_low set, no moves and as the score the
-    // window's lower end that no root move reached (DS:713A): an upper
-    // bound for the score of the iteration.
+    // taken. The root fail lows and fail highs of the window (after a
+    // line) are queued among them, which Psion does not show:
+    // - PV_FAIL_LOW: no root move reached the window's lower end (DS:713A,
+    //   then set to 0), the score: an upper bound for the iteration. No
+    //   moves.
+    // - PV_FAIL_HIGH: the root move in moves[0] (the only one) reached the
+    //   window's upper end (minus DS:704C, then set to 0), the score: a
+    //   lower bound for it. Psion plays it should the search end before
+    //   its search again shows its line.
+    enum PvKind { PV_LINE, PV_FAIL_LOW, PV_FAIL_HIGH };
     struct MemoryPv {
         unsigned short score;
         unsigned short moves[8];
         unsigned char iteration;
         unsigned char max_ply;
-        bool fail_low;
+        PvKind kind;
     };
     bool Nodes_TakePv(MemoryPv &pv);
     // At the start of a search: forgets the lines queued, the deepest ply
@@ -63,8 +69,8 @@ namespace psion {
     bool Nodes_HaveLine();
     // Whether the move Psion would play has come back below the current
     // iteration's window: its first move (the previous best) was searched
-    // without a line, or the root failed low and the search again has
-    // not shown one yet. Then alpha is the window's lower end (DS:713A,
+    // without a line (and no root move failed high since), or the root
+    // failed low and the search again has not shown one yet. Then alpha is the window's lower end (DS:713A,
     // with the bias 8000), an upper bound of that move's score.
     bool Nodes_BelowWindow(unsigned short &alpha);
 

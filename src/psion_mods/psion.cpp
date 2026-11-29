@@ -1381,6 +1381,7 @@ namespace psion {
         std::vector<std::string> info_pv; // ... and all of it
         bool info_mate;            // the score of the last info pv:
         int info_score;            // mate in moves or centipawns
+        std::string info_bound;    // ... " lowerbound" after a fail high
         int info_depth;            // of the last info pv
         int info_seldepth;
         size_t sync_progress_size; // moves played when last checked
@@ -1503,7 +1504,7 @@ namespace psion {
                 // Psion shows a promotion without the piece, and the one
                 // guessed was not the one played: the same line and score,
                 // with the right piece, if all of the line still works.
-                info += " pv";
+                info += uci.info_bound + " pv";
                 for (size_t i = 0; i < pv.size(); i++) {
                     info += " " + pv[i];
                 }
@@ -1536,8 +1537,8 @@ namespace psion {
                    search_nodes() > 0) {
             // The last line again, with the time and nodes of the whole
             // search.
-            std::string info =
-                info_head(uci.info_mate, uci.info_score) + " pv";
+            std::string info = info_head(uci.info_mate, uci.info_score) +
+                               uci.info_bound + " pv";
             for (size_t i = 0; i < uci.info_pv.size(); i++) {
                 info += " " + uci.info_pv[i];
             }
@@ -1987,11 +1988,12 @@ namespace psion {
         return false;
     }
 
-    // Sends an info line for a line of Psion's analysis.
-    static void send_analysis(Analysis &a) {
+    // Sends an info line for a line of Psion's analysis, with its score
+    // as an exact one or (bound " lowerbound") a lower bound.
+    static void send_analysis(Analysis &a, const std::string &bound) {
         uci.info_depth = a.depth;
         uci.info_seldepth = a.seldepth;
-        std::string info = info_head(a.mate, a.score) + " pv";
+        std::string info = info_head(a.mate, a.score) + bound + " pv";
         for (size_t i = 0; i < a.pv.size(); i++) {
             info += " " + a.pv[i];
         }
@@ -2001,6 +2003,7 @@ namespace psion {
         uci.info_pv = a.pv;
         uci.info_mate = a.mate;
         uci.info_score = a.score;
+        uci.info_bound = bound;
     }
 
     // Sends an info line for each line Psion has found during a search,
@@ -2012,7 +2015,7 @@ namespace psion {
             if (uci.search != SEARCH_RUNNING || !uci.early_move.empty()) {
                 continue;
             }
-            if (p.fail_low) {
+            if (p.kind == PV_FAIL_LOW) {
                 // No root move reached the window: the score of this
                 // iteration is at most its lower end, until the search
                 // again (alpha = -infinity) shows a line. Psion would
@@ -2040,14 +2043,22 @@ namespace psion {
                 say("Memory line not used: %04X ...\n", p.moves[0]);
                 continue;
             }
+            if (p.kind == PV_FAIL_HIGH) {
+                // The move searched reached the window's upper end: its
+                // score is at least that, until its search again shows its
+                // line. Psion would now play it.
+                send_analysis(a, " lowerbound");
+                continue;
+            }
             // The end of the search shows the last line again. The same
             // line from a new iteration is shown: with steps of 2 the d = 1
             // search often confirms the line of the d = 3 one before it.
             if (a.pv == uci.info_pv && a.mate == uci.info_mate &&
-                a.score == uci.info_score && a.depth == uci.info_depth) {
+                a.score == uci.info_score && a.depth == uci.info_depth &&
+                uci.info_bound.empty()) {
                 continue;
             }
-            send_analysis(a);
+            send_analysis(a, "");
         }
     }
 
@@ -2568,6 +2579,7 @@ namespace psion {
             uci.info_move.clear();
             uci.info_ponder.clear();
             uci.info_pv.clear();
+            uci.info_bound.clear();
             if (over.empty()) {
                 uci_send("info string Game over (Psion shows %s)\n",
                          game_over_result().c_str());
@@ -2609,6 +2621,7 @@ namespace psion {
             uci.info_move.clear();
             uci.info_ponder.clear();
             uci.info_pv.clear();
+            uci.info_bound.clear();
             uci.info_depth = 0;
             uci.info_seldepth = 0;
             uci.movenow_sent = false;

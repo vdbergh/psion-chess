@@ -588,7 +588,14 @@ one with `5A67 & 3` = 0: there `704E` is set to `F000` and `704C` to 0
   low (see "The move played").
 - Fail high (a cutoff at the root brings the ply back to 0, `14D2` →
   `1466` → `1147`): `114C` sets beta to +∞ and searches again from the
-  old alpha.
+  old alpha. The write of 0 to `704C` comes while the ply counter
+  (`7076`) still shows ply 1, and the move that failed high is the root
+  move made last (`5A6E` when ply 1 went to ply 2). Logged on WAC.001
+  (`2rr3k/pp3pp1/1nnqbN1p/3pN3/2pP4/2P3Q1/PPB4P/R4RK1 w - - 0 1`):
+  in iteration `07` `713A` = `7FCB` and `704C` = `800D`, minus
+  `7FF3` = v + 20 for v = `7FDF`, the score of iteration `03`; Nf6-e8
+  then failed high, and its line (+142 cp) came about 2,600 nodes
+  later.
 
 **How often.** Writes of 0 to `713A` (fail low) and to `704C` (fail high)
 counted per search, with the iteration counter (experiment not kept).
@@ -1727,8 +1734,9 @@ That is the move `11A6` put there last, which is the first move of the
 last line shown, with one exception: a root fail high also calls `11A6`
 (`1147`), with no line shown. If the search ends during the re-search
 that follows, before that move becomes the new best, Psion plays it
-although no line had it. Our last `info` line then gives it as a lower
-bound, which is right: it scored at least beta. In self-play of 80
+although no line had it. The adapter reports the fail high when it
+comes, with that move alone and beta as a lower bound (it scored at
+least beta), and the end of the search repeats that line. In self-play of 80
 plies at 600 ms and 150 plies at 250 ms per move (217 searches), the
 played move was always the first move of the last line.
 
