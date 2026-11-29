@@ -94,6 +94,27 @@ namespace psion {
     static MemoryPv pv_queue[PV_QUEUE];
     static int pv_head = 0, pv_size = 0;
 
+    // Adds the entry filled in last to the queue.
+    static void push_pv() {
+        if (pv_size < PV_QUEUE) {
+            pv_size++;
+        } else {
+            pv_head = (pv_head + 1) % PV_QUEUE; // the oldest is lost
+        }
+    }
+
+    static void queue_fail_low(unsigned short alpha) {
+        MemoryPv &pv = pv_queue[(pv_head + pv_size) % PV_QUEUE];
+        pv.score = alpha;
+        for (int i = 0; i < 8; i++) {
+            pv.moves[i] = 0;
+        }
+        pv.iteration = host_readb(MemBase + iteration_addr);
+        pv.max_ply = (unsigned char)max_ply;
+        pv.fail_low = true;
+        push_pv();
+    }
+
     static void queue_pv() {
         MemoryPv &pv = pv_queue[(pv_head + pv_size) % PV_QUEUE];
         pv.score = host_readw(MemBase + pv_base);
@@ -102,6 +123,7 @@ namespace psion {
         }
         pv.iteration = host_readb(MemBase + iteration_addr);
         pv.max_ply = (unsigned char)max_ply;
+        pv.fail_low = false;
         int value = (int)pv.score - 0x8000;
         if (pv.iteration != line_iteration) {
             // The first line of an iteration: the previous iteration's
@@ -114,11 +136,7 @@ namespace psion {
         line_value = value;
         fail_low_open = false;
         line_seen = true;
-        if (pv_size < PV_QUEUE) {
-            pv_size++;
-        } else {
-            pv_head = (pv_head + 1) % PV_QUEUE; // the oldest is lost
-        }
+        push_pv();
     }
 
     static void note_root_move(unsigned short move) {
@@ -158,6 +176,13 @@ namespace psion {
                 if (!fail_low_open) {
                     root_move_count = 0;
                     line_seen = false;
+                    // A fail low of this iteration's window (the first
+                    // iteration starts with alpha = -infinity).
+                    if (have_line && window_alpha != 0 &&
+                        window_iteration ==
+                            host_readb(MemBase + iteration_addr)) {
+                        queue_fail_low(window_alpha);
+                    }
                 }
                 fail_low_open = true;
                 fail_low_seen = true;

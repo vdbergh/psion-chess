@@ -1608,6 +1608,13 @@ namespace psion {
         // Psion may have found the line for this move just now (e.g. a
         // mate it found at once): report that first.
         UciAnalysis();
+        if (!uci.movenow_sent) {
+            // Psion stopped by itself (its own time management, at its
+            // hard limit), perhaps while the move played was below the
+            // window, as after MOVE-NOW (see press_move_now()).
+            uci.below_window = Nodes_BelowWindow(uci.below_alpha);
+            uci.below_depth = IterationDepth(Nodes_Iteration());
+        }
         report_move(move);
     }
 
@@ -2003,6 +2010,23 @@ namespace psion {
         MemoryPv p;
         while (Nodes_TakePv(p)) {
             if (uci.search != SEARCH_RUNNING || !uci.early_move.empty()) {
+                continue;
+            }
+            if (p.fail_low) {
+                // No root move reached the window: the score of this
+                // iteration is at most its lower end, until the search
+                // again (alpha = -infinity) shows a line. Psion would
+                // still play the move of the last line.
+                int alpha_cp;
+                if (!uci.info_move.empty() &&
+                    ScoreCentipawns(p.score, alpha_cp)) {
+                    uci.info_depth = IterationDepth(p.iteration);
+                    uci.info_seldepth =
+                        std::max(uci.info_depth, (int)p.max_ply);
+                    uci_send("%s upperbound pv %s\n",
+                             info_head(false, alpha_cp).c_str(),
+                             uci.info_move.c_str());
+                }
                 continue;
             }
             Analysis a;

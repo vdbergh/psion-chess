@@ -206,14 +206,21 @@ about 0.6%. Nearly all the time goes to emulating the CPU.
   other than that of the last line, a last `info` line gives that move
   alone, with the last score as a lower bound, e.g. `info depth 7
   seldepth 11 time 2950 score cp -10 lowerbound pv f3e5`. So does a promotion with which
-  the line does not work. Should the search be stopped while the move played is
-  below the window of the iteration under way (its search in that
-  iteration came back with no line, or the root failed low and the
-  search again has shown nothing yet), its score is at most the
-  window's lower end, 20 units (83 cp) below the last score: a last
-  `info` line gives that move alone with that upper bound and the depth
-  of that iteration, e.g. `info depth 7 seldepth 9 time 180 score cp
-  -704 upperbound pv g8g7`.
+  the line does not work. When the root fails low (no root move reached
+  the window, a write of 0 to `713A`), the score of that iteration is at
+  most the window's lower end, 20 units (83 cp) below the last score:
+  an `info` line says so at once, with the depth of that iteration and
+  the move of the last line alone (the move Psion would play until the
+  search again shows a line), e.g. `info depth 6 seldepth 9 time 31
+  score cp -1913 upperbound pv b7c6`. Such a fail low can take a long
+  time to resolve: in one bot game the search again took 16 s to show
+  its first line. Should the search end (by MOVE-NOW, or at Psion's own
+  hard limit) while the move played is below the window of the
+  iteration under way (its search in that iteration came back with no
+  line, or the root failed low and the search again has shown nothing
+  yet), a last `info` line gives that move alone with that upper bound
+  and the depth of that iteration, e.g. `info depth 7 seldepth 9 time
+  180 score cp -704 upperbound pv g8g7`.
 - `2` sets 2-player mode, in which moves for both sides can be entered.
   After Psion's move the adapter presses `2` and waits until `7262`
   shows 2-player mode. The screen would not do: when Psion moves before

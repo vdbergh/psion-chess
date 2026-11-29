@@ -16,12 +16,16 @@ namespace psion {
     // is queued when its last word is written, with the iteration counter
     // (5A67) and the deepest ply searched since Nodes_ClearPv(), from the
     // ply counter (7076); Nodes_TakePv() returns the oldest one not yet
-    // taken.
+    // taken. A root fail low (after a line, see Nodes_FailLowOpen()) is
+    // queued among them, with fail_low set, no moves and as the score the
+    // window's lower end that no root move reached (DS:713A): an upper
+    // bound for the score of the iteration.
     struct MemoryPv {
         unsigned short score;
         unsigned short moves[8];
         unsigned char iteration;
         unsigned char max_ply;
+        bool fail_low;
     };
     bool Nodes_TakePv(MemoryPv &pv);
     // At the start of a search: forgets the lines queued, the deepest ply

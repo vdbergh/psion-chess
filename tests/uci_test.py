@@ -721,6 +721,7 @@ class UciTest(unittest.TestCase):
         # as a lower bound says so much.
         self.assertEqual(infos[-1][infos[-1].index('pv') + 1],
                          line.split()[1], infos)
+        self.check_fail_lows(infos)
         if 'lowerbound' in infos[-1]:
             bound = infos.pop()
             self.assertTrue(infos, before)
@@ -750,6 +751,26 @@ class UciTest(unittest.TestCase):
             depth = int(info[2])
         self.assertTrue(Board(moves).plausible(line.split()[1]), line)
 
+    def check_fail_lows(self, infos):
+        """The lines of root fail lows during the search, before the last
+        line: the move of the line before alone, from a later iteration,
+        at most the window's lower end (20 units below the score of that
+        line). They are checked and removed; seldepth and nodes removed."""
+        lines = []
+        for info in infos[:-1]:
+            if 'upperbound' not in info:
+                lines.append(info)
+                continue
+            self.assertTrue(lines, infos)
+            last = lines[-1]
+            self.assertIn(int(info[2]) - int(last[2]), (1, 2), (last, info))
+            self.assertEqual(info[6], 'cp', info)
+            self.assertIn(int(last[7]) - int(info[7]), (83, 84), (last, info))
+            self.assertEqual(info[8:10], ['upperbound', 'pv'], info)
+            self.assertEqual(len(info), 11, info)
+            self.assertEqual(info[10], last[9], (last, info))
+        infos[:] = lines + infos[-1:]
+
     def check_upperbound(self, infos):
         """The last info line, stopped below the window: the move alone,
         from the next iteration, at most the window's lower end (20 units
@@ -767,7 +788,7 @@ class UciTest(unittest.TestCase):
     def test_info_upperbound(self):
         """Stopped while the move played is below the window: here the
         root fails low at depth 6 and the search again takes many
-        thousands of nodes."""
+        thousands of nodes. The fail low gets an info line at once."""
         e = self.engine
         e.send('position fen 8/1k2Q3/6BP/6p1/2P5/6K1/4p2P/8 b - - 1 69')
         e.ready()
@@ -777,6 +798,9 @@ class UciTest(unittest.TestCase):
         for i, info in enumerate(infos):
             infos[i] = info[:3] + info[5:7] + info[11:]  # no seldepth, nodes
         self.assertIn('upperbound', infos[-1], before)
+        # The fail low is reported when it comes, and again at the end.
+        self.assertEqual(sum('upperbound' in i for i in infos), 2, before)
+        self.check_fail_lows(infos)
         self.check_upperbound(infos)
         self.assertEqual(line.split()[1], infos[-1][9], line)
 
