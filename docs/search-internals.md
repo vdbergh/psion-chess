@@ -1707,6 +1707,20 @@ and again whenever another root move beats it. A root fail high
 re-search with beta = +∞ that follows does. After a fail low (`1125`)
 alpha is −∞, so the first move searched again shows a line.
 
+**No refutation at a fail low.** Unlike Stockfish, whose first root
+move's PV is updated even when it fails low (so that it shows the
+reply that refuted it), Psion keeps no line for a root move below the
+window: the reply that refutes it makes a cutoff, which writes only
+that move into its row, and only for a move of stage 4 (`15FF`); the
+rest of the row is stale, and below that reply there is no line at
+all. Read at each fail low on
+`8/1k2Q3/6BP/6p1/2P5/6K1/4p2P/8 b - - 1 69` (experiment not kept): at
+the one of iteration `0B` row 1 still held the line of iteration `07`
+(b7c6 h6h7 e2e1q e7e1 c6c5), row 2 and the entry of every root move in
+`6E00` its tail (h6h7 e2e1q e7e1 c6c5), while the search again found
+b7c6 e7e2 c6c5 h6h7 … : the refutation, Qxe2 (a capture), was nowhere.
+So the adapter reports a fail low with the move alone.
+
 Logged at each write of the last PV word at `7160` and of row 1 at ply 1
 (15 s from 1.a4 h5, normal core; experiment not kept):
 
