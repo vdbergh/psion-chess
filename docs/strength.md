@@ -45,14 +45,18 @@ Against micro-Max, 48.5% of the moves pondered on were played.
   percent for engines with dozens of opponents): as Psion's rating comes
   out about equally from the three, independent errors add about
   ± 19/√3 = ± 11, so ± 26 in all (± 30 if they were fully correlated).
-  The performances (± 37 each, from the opening pairs) spread a little
-  more than chance would give: χ² = 7.1 for 2 degrees of freedom
-  (p ≈ 0.03), and 5.6 (p ≈ 0.06) with the anchors' errors. So the
-  anchors fit together within their uncertainties, if barely. The result
-  is about 80 Elo above the micro-Max match in the table above, played
-  in October 2026 at 120+1 unscaled, before the tuned time management
-  (v3.1), level *Infinite* (v3.4) and Psion's own time management
-  (v3.6).
+  Ordo 1.2.6 with the three as loose anchors (`-y`, standard deviation
+  9.7, i.e. ± 19) and the draw rate taken from the games (`-D`) agrees:
+  1782 ± 24.5, against ± 21.4 with fixed anchors (both treating the games
+  as independent), while the anchors move by up to 8 Elo (TSCP up,
+  micro-Max down). The performances (± 37 each, from the opening pairs)
+  spread a little more than chance would give: χ² = 7.1 for 2 degrees of
+  freedom (p ≈ 0.03), and 5.6 (p ≈ 0.06) with the anchors' errors. So
+  the anchors fit together within their uncertainties, if barely. The
+  result is about 80 Elo above the micro-Max match in the table above,
+  played in October 2026 at 120+1 unscaled, before the tuned time
+  management (v3.1), level *Infinite* (v3.4) and Psion's own time
+  management (v3.6).
 
   micro-Max 4.8 (`umax4_8w.c`) and TSCP 1.81 were built from source and
   play through xboard; Rustic is the author's Linux binary from its CCRL
