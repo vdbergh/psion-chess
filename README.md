@@ -187,8 +187,10 @@ hours (3 minutes a move).
 
 ### Strength
 
-Psion rates about 1700 on the CCRL Blitz scale, and gains about 60 Elo
-from pondering. The matches and rating lists are in
+Psion rates about 1780 on the CCRL Blitz scale (v3.6.3, against three
+engines from the CCRL list, at CCRL's time control scaled to the test
+machine), and gains about 60 Elo from pondering. The matches and rating
+lists are in
 [docs/strength.md](docs/strength.md).
 
 ### Time allocation

@@ -22,10 +22,58 @@ openings, each with both colours; the error of the difference is computed
 from the differences per opening (the two versions' results correlate).
 Against micro-Max, 48.5% of the moves pondered on were played.
 
+- **On the CCRL Blitz scale**, v3.6.3 with its defaults rates **1782 ±
+  23** (December 2026). Gauntlet against three engines from the CCRL
+  Blitz list of 28 November 2026: 300 games against each, 900 in all,
+  with `8moves_v3.pgn` (150 openings per opponent, each with both
+  colours), five at a time on a Ryzen 5 PRO 230 (12 threads), with
+  cutechess-cli 1.2.0. The time control is CCRL's 2'+1" scaled by
+  Stockfish 10's `bench` (see the footnote below): 1,340 ms there, five
+  at a time, against 2,054 ms on CCRL's i7-4770K, so 78.3+0.65.
+
+  | Opponent | CCRL Blitz | Psion's score | Performance |
+  |---|---|---|---|
+  | TSCP 1.81 | 1610 | 68.0% | 1741 |
+  | Rustic Alpha 3.0.0 | 1792 | 49.3% | 1787 |
+  | micro-Max 4.8 | 1853 | 44.2% | 1812 |
+
+  The rating is the maximum-likelihood fit with the three as fixed
+  anchors (as Ordo computes it), the error a 95% interval from a
+  bootstrap over the 450 opening pairs. It leaves out the anchors' own
+  errors, ± 19 each on the CCRL list: as Psion's rating comes out about
+  equally from the three, independent errors add about ± 19/√3 = ± 11,
+  so ± 26 in all (± 30 if they were fully correlated). The performances
+  (± 37 each, from the opening pairs) spread a little more than chance
+  would give: χ² = 7.1 for 2 degrees of freedom (p ≈ 0.03), and 5.6
+  (p ≈ 0.06) with the anchors' errors. So the anchors fit together within
+  their uncertainties, if barely. The result is about 80 Elo above the
+  micro-Max match in the table above, played in October 2026 at 120+1
+  unscaled, before the tuned time management (v3.1), level *Infinite*
+  (v3.4) and Psion's own time management (v3.6).
+
+  micro-Max 4.8 (`umax4_8w.c`) and TSCP 1.81 were built from source and
+  play through xboard; Rustic is the author's Linux binary from its CCRL
+  package. micro-Max writes its promotions without the piece (`f7f8`),
+  which WinBoard takes as a queen but cutechess rejects, so the build
+  adds the `q`. Eight games did not end on the board:
+  - micro-Max overran its clock four times without answering
+    (cutechess: "connection stalls"). It checks the clock only between
+    iterations, and in long endgames iterations answered from its hash
+    table take no time, until a real deep one takes minutes (reproduced).
+    Three times it was lost anyway; once (a bishop up, Stockfish −17
+    for Psion) the game is counted as a loss for Psion (1783 with the
+    recorded win).
+  - Psion under-promoted to a knight three times, winning each time:
+    micro-Max resigned ("I hate under-promotions"), and TSCP twice made
+    an illegal move, as it reads the `n` of `c2c1n` as a queen (it
+    expects `N`). The same happens under WinBoard at CCRL.
+  - micro-Max once claimed Psion's `e7e8q` illegal; cutechess adjudicated
+    the win for Psion (Stockfish +11.8).
 - Psion gains about 90 Elo per doubling of the speed (1.83 doublings in
   the second match). So the engine is now some hundreds of Elo stronger
   than on the hardware of its time.
-- Against micro-Max, Psion rates about 1700 on the CCRL Blitz scale. (Five
+- Against micro-Max in the table above (October 2026, at 120+1 unscaled
+  on the i5), Psion rated about 1700 on the CCRL Blitz scale. (Five
   of its 52 wins came from under-promotions to a knight, which micro-Max
   cannot represent: it resigns, also under WinBoard at CCRL. Without
   them the result would be about −167.) For comparison, the Swedish
@@ -61,7 +109,7 @@ Against micro-Max, 48.5% of the moves pondered on were played.
   In the second list the difference between pondering and not pondering
   is 64 ± 44 Elo (Ordo, from all 500 games, as independent games).
 - For `UCI_Elo`, Psion at fixed speeds against two weaker engines on the
-  CCRL Blitz list, TSCP 1.83b (1611) and Sargon 1978 1.01b (1167), at
+  CCRL Blitz list, TSCP 1.81 (then 1611) and Sargon 1978 1.01b (1167), at
   120+1 with `8moves_v3.pgn`, 300 games per match, four at a time. CCRL
   plays on an i7-4770K and scales the time control to each tester's
   machine by Stockfish 10's `bench`\*\*; here it gives about 2.1 million
