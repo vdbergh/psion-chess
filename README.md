@@ -31,10 +31,8 @@ once in the directory where you unpacked the package to get it to run. A self co
 
 ### Command line options
 
-- `-d`, `--download`: download and verify Psion Chess and
-install its files in a directory where the adapter can find them (see
-  [data/README.md](data/README.md)). Needs `curl`, which Linux, macOS and
-  Windows 10+ normally have.
+#### User options
+
 - `-c N`, `--cycles N`: run the emulated PC at a fixed speed of N
   instructions per millisecond (see
   [Speed](#speed)), e.g. `-c 300` to emulate the original IBM PC.
@@ -42,12 +40,23 @@ install its files in a directory where the adapter can find them (see
 - `-s P`, `--speed P`: search at P percent (1 to 100) of the highest
   speed. Equivalent to setting the `Speed` UCI option, and likewise
   ignored with `--cycles`.
-- `-V`, `--verbose`: augment the UCI output with lots of diagnostics
-   written to stderr. Equivalent to issuing the UCI command `debug on`.
 - `-v`, `--version`: print the version of the adapter.
 - `-h`, `--help`: list options and exit.
 
-Auxilliary options that should normally not be set by the user:
+#### Development and debug options
+
+- `-d`, `--download`: download and verify Psion Chess and
+install its files in a directory where the adapter can find them (see
+  [data/README.md](data/README.md)). Needs `curl`, which Linux, macOS and
+  Windows 10+ normally have. Only necessary when compiling from source.
+
+- `--clock-factor K`: run Psion's clock K times faster than the wall
+  clock (default 300, or 1 with `--alt-tm`).
+
+- `-V`, `--verbose`: augment the UCI output with lots of diagnostics
+   written to stderr. Equivalent to issuing the UCI command `debug on`.
+
+#### Obsolete options
 
 - `--alt-tm`: let the adapter instead of Psion decide when to
   stop a search; this was the default until version 3.5.2
@@ -55,10 +64,8 @@ Auxilliary options that should normally not be set by the user:
 - `--tm-options`: expose the time management UCI options described in
   [docs/time-management.md](docs/time-management.md). Only meaningful
   with `--alt-tm`.
-- `--clock-factor K`: run Psion's clock K times faster than the wall
-  clock (default 300, or 1 with `--alt-tm`).
 - `--elo-options`: expose the UCI options `UCI_LimitStrength` and
-  `UCI_Elo`, whose scale needs to be calibrated again.
+  `UCI_Elo`. The Elo values are outdated. Use at your own peril.
 
 ### Supported UCI commands
 
