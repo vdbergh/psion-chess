@@ -31,8 +31,6 @@ once in the directory where you unpacked the package to get it to run. A self co
 
 ### Command line options
 
-#### User options
-
 - `-c N`, `--cycles N`: run the emulated PC at a fixed speed of N
   instructions per millisecond (see
   [Speed](#speed)), e.g. `-c 300` to emulate the original IBM PC.
@@ -42,6 +40,9 @@ once in the directory where you unpacked the package to get it to run. A self co
   ignored with `--cycles`.
 - `-v`, `--version`: print the version of the adapter.
 - `-h`, `--help`: list options and exit.
+
+<details>
+<summary> More options</summary>
 
 #### Development and debug options
 
@@ -66,6 +67,8 @@ install its files in a directory where the adapter can find them (see
   with `--alt-tm`.
 - `--elo-options`: expose the UCI options `UCI_LimitStrength` and
   `UCI_Elo`. The Elo values are outdated. Use at your own peril.
+
+</details>
 
 ### Supported UCI commands
 
