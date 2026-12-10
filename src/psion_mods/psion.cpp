@@ -1544,9 +1544,10 @@ namespace psion {
             }
             uci_send("%s\n", info.c_str());
         } else if (uci.info_move.empty() && move != "0000") {
-            // Psion showed no line: a book move or a forced move (then the
-            // board was hardly searched: a few dozen nodes at most), or a
-            // search stopped before Psion showed anything.
+            // Psion showed no line: a book move (then the board was hardly
+            // searched: a few dozen nodes at most), or a search stopped
+            // before Psion showed anything. (A single legal move does get a
+            // line: Psion searches it to depth 2 or 3 before playing it.)
             unsigned int time_ms = GetTicks() - uci.thinking_start;
             unsigned long nodes = search_nodes();
             if (nodes < BOOK_MOVE_NODES) {

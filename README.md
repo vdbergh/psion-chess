@@ -151,8 +151,8 @@ taken care of by `Move Overhead`.
   ability to understand certain positions, is part of Psion's program and
   is left as it is.
 - The move to ponder on (`bestmove ... ponder ...`) is the second move of
-  Psion's principal variation, so there is none after a book move, a
-  forced move or a beta cut off.
+  Psion's principal variation, so there is none after a book move or a
+  fail high.
 - Entering the opponent's move and reporting the engine's take about
   30 ms per move on an i5-1135G7 (20 ms and 10 ms). This time is taken
   from the engine's own clock, so very fast time controls leave little
