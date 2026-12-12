@@ -1,3 +1,5 @@
+Note: this project has been superseded by https://github.com/vdbergh/psion-chess-c
+
 # Psion Chess as a UCI engine
 
 <p align="center">
